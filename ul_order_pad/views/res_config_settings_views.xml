@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="res_config_settings_view_form" model="ir.ui.view">
+        <field name="name">res.config.settings.view.form.ul.order.pad</field>
+        <field name="model">res.config.settings</field>
+        <field name="inherit_id" ref="sale.res_config_settings_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//app[@name='sale_management']" position="inside">
+                <block title="Order Pad" id="ul_order_pad_settings">
+                    <setting help="Catalogue-style ordering screen for the sales reps of this company"
+                             company_dependent="1">
+                        <field name="order_pad_enabled"/>
+                        <div class="content-group mt-3" invisible="not order_pad_enabled">
+                            <div class="row">
+                                <label for="order_pad_pricelist_id" class="col-lg-4" string="Pricelist"/>
+                                <field name="order_pad_pricelist_id" required="order_pad_enabled"/>
+                            </div>
+                            <div class="row">
+                                <label for="order_pad_new_days" class="col-lg-4" string="New items (days)"/>
+                                <field name="order_pad_new_days"/>
+                            </div>
+                        </div>
+                    </setting>
+                </block>
+            </xpath>
+        </field>
+    </record>
+</odoo>
