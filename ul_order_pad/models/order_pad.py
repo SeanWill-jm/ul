@@ -190,10 +190,21 @@ class UlOrderPad(models.AbstractModel):
         """Keep the order, but list what a rep can sell today first: priced and
         in stock, then priced, then the rest."""
         products = self.env["product.product"].browse(product_ids)
-        priced = {
-            product_id for product_id, (_price, rule) in pricelist._compute_price_rule(
-                products, 1.0, compute_price=False).items() if rule
-        }
+        # Sets instead of matching every rule with every product: a few thousand
+        # products times as many rules takes far too long.
+        rules = pricelist._get_applicable_rules(products, fields.Datetime.now()).filtered(
+            lambda r: r.min_quantity <= 1)
+        by_level = rules.grouped("applied_on")
+        no_rule = rules.browse()
+        if by_level.get("3_global"):
+            priced = set(product_ids)
+        else:
+            domain = (
+                Domain("id", "in", by_level.get("0_product_variant", no_rule).product_id.ids)
+                | Domain("product_tmpl_id", "in", by_level.get("1_product", no_rule).product_tmpl_id.ids)
+                | Domain("categ_id", "child_of", by_level.get("2_product_category", no_rule).categ_id.ids)
+            )
+            priced = set(products.search(Domain("id", "in", product_ids) & domain).ids)
         in_stock = {
             product.id for product, quantity in self.env["stock.quant"]._read_group(
                 [("product_id", "in", product_ids), ("company_id", "=", company.id),
