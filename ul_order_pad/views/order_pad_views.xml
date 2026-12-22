@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="action_order_pad" model="ir.actions.client">
+        <field name="name">Order Pad</field>
+        <field name="tag">ul_order_pad</field>
+        <field name="path">order-pad</field>
+    </record>
+    <menuitem id="menu_order_pad" name="Order Pad" parent="sale.sale_menu_root"
+              action="action_order_pad" sequence="1" groups="sales_team.group_sale_salesman"/>
+</odoo>

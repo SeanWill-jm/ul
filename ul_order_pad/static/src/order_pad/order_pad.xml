@@ -1,0 +1,203 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+<t t-name="ul_order_pad.Pager">
+    <nav t-if="data.pages > 1" class="ulp-pager" aria-label="Pages">
+        <button t-att-disabled="data.page === 1" t-on-click="() => go(1)">« First</button>
+        <button t-att-disabled="data.page === 1" t-on-click="() => go(data.page - 1)">Previous</button>
+        <span>Page <t t-esc="data.page"/> of <t t-esc="data.pages"/></span>
+        <button t-att-disabled="data.page === data.pages" t-on-click="() => go(data.page + 1)">Next</button>
+        <button t-att-disabled="data.page === data.pages" t-on-click="() => go(data.pages)">Last »</button>
+    </nav>
+</t>
+
+<t t-name="ul_order_pad.OrderPad">
+<div class="ulp" t-ref="root">
+    <div t-if="state.error" class="ulp-wrap"><div class="ulp-panel ulp-empty" t-esc="state.error"/></div>
+    <t t-else="">
+    <header class="ulp-top">
+        <div class="ulp-wrap ulp-top-row">
+            <img t-if="state.config.company.has_logo" class="ulp-logo" t-att-src="logoUrl()" t-att-alt="state.config.company.name"/>
+            <strong t-else="" class="ulp-logo-text" t-esc="state.config.company.name"/>
+            <button class="ulp-customer" t-on-click="openCustomerPicker">
+                <small>Ordering for</small>
+                <b t-if="cart.customer" t-esc="cart.customer.name"/>
+                <b t-else="" class="ulp-missing">Choose customer</b>
+            </button>
+            <button class="ulp-cart-btn" t-on-click="openCart" t-att-aria-label="'Cart, ' + itemCount + ' items'">
+                <i class="fa fa-shopping-cart"/>
+                <span t-if="itemCount" class="ulp-badge" t-esc="itemCount"/>
+            </button>
+        </div>
+    </header>
+    <nav class="ulp-nav">
+        <div class="ulp-wrap ulp-nav-row">
+            <button t-att-class="{active: state.view === 'catalog' and state.mode === 'all' and !state.categoryId}" t-on-click="() => this.openCatalog()">Home</button>
+            <select aria-label="Categories" t-on-change="onCategoryChange">
+                <option value="" t-att-selected="!state.categoryId">Categories</option>
+                <option t-foreach="state.config.categories" t-as="c" t-key="c.id" t-att-value="c.id"
+                        t-att-selected="c.id === state.categoryId"><t t-esc="c.name"/> (<t t-esc="c.count"/>)</option>
+            </select>
+            <button t-att-class="{active: state.view === 'catalog' and state.mode === 'new'}" t-on-click="() => this.openCatalog('new')">New Items</button>
+            <button t-att-class="{active: state.view === 'catalog' and state.mode === 'sale'}" t-on-click="() => this.openCatalog('sale')">On Sale</button>
+            <button t-att-class="{active: state.view === 'orders'}" t-on-click="() => this.openOrders()">Orders</button>
+        </div>
+    </nav>
+
+    <main class="ulp-wrap ulp-main">
+        <!-- Catalogue -->
+        <t t-if="state.view === 'catalog'">
+            <div class="ulp-bar">
+                <h1><t t-esc="catalogTitle"/> <small><t t-esc="number(state.catalog.total)"/> items</small></h1>
+                <form class="ulp-search" t-on-submit.prevent="onSearch">
+                    <input type="search" placeholder="Search name or code" aria-label="Search products" t-model="state.search"/>
+                    <button type="submit" class="ulp-btn">Search</button>
+                </form>
+            </div>
+            <div t-if="!state.catalog.products.length and !state.loading" class="ulp-panel ulp-empty">
+                <t t-if="state.search">No products match your search.</t>
+                <t t-elif="state.mode === 'sale'">Nothing is on sale right now. Dated prices on the pricelist appear here.</t>
+                <t t-else="">No products here yet.</t>
+            </div>
+            <div class="ulp-grid" t-att-class="{'ulp-busy': state.loading}">
+                <article t-foreach="state.catalog.products" t-as="p" t-key="p.id" class="ulp-card">
+                    <div class="ulp-img"><img t-att-src="imageUrl(p)" t-att-alt="p.name" loading="lazy"/>
+                        <span t-if="inCart(p.id)" class="ulp-incart"><t t-esc="number(inCart(p.id))"/> in cart</span>
+                    </div>
+                    <div class="ulp-body">
+                        <em t-esc="p.code"/>
+                        <h2 t-esc="p.name"/>
+                        <div class="ulp-price-row">
+                            <span t-if="p.stock !== null" class="ulp-stock" t-att-class="{out: p.stock &lt;= 0}">
+                                <t t-if="p.stock > 0"><t t-esc="number(p.stock)"/> in stock</t><t t-else="">Out of stock</t>
+                            </span>
+                            <span t-if="p.price" class="ulp-price">
+                                <s t-if="p.regular" t-esc="money(p.regular)"/> <b t-att-class="{sale: p.regular}" t-esc="money(p.price)"/>
+                            </span>
+                        </div>
+                        <form t-if="p.price" class="ulp-add" t-on-submit.prevent="() => this.addToCart(p)">
+                            <input type="number" min="0" step="any" inputmode="decimal" t-att-aria-label="'Quantity of ' + p.name"
+                                   t-att-value="qty[p.id] ?? '1'" t-on-input="(ev) => this.onQtyInput(p, ev)" t-on-focus="(ev) => ev.target.select()"/>
+                            <button type="submit" class="ulp-btn"><i class="fa fa-cart-plus"/> Add to Cart</button>
+                        </form>
+                        <div t-else="" class="ulp-noprice">No wholesale price set</div>
+                    </div>
+                </article>
+            </div>
+            <t t-call="ul_order_pad.Pager"><t t-set="data" t-value="state.catalog"/><t t-set="go" t-value="(p) => this.loadCatalog(p)"/></t>
+        </t>
+
+        <!-- Cart -->
+        <t t-if="state.view === 'cart'">
+            <div t-if="!cart.lines.length" class="ulp-panel ulp-empty">
+                <p>The cart is empty.</p>
+                <button class="ulp-btn" t-on-click="() => this.openCatalog()">Browse products</button>
+            </div>
+            <t t-elif="state.quote">
+                <section class="ulp-panel">
+                    <button class="ulp-btn" t-on-click="() => this.show('catalog')">← Continue Shopping</button>
+                    <div class="ulp-fields">
+                        <label>Customer
+                            <button class="ulp-input" t-on-click="openCustomerPicker">
+                                <t t-if="cart.customer" t-esc="cart.customer.name"/><span t-else="" class="ulp-missing">Choose customer</span>
+                            </button>
+                        </label>
+                        <label>Customer PO / reference <input class="ulp-input" type="text" maxlength="100" t-model="cart.reference"/></label>
+                        <label class="wide">Note for the sales manager <input class="ulp-input" type="text" maxlength="2000" t-model="cart.note"/></label>
+                    </div>
+                    <div t-if="state.quote.warning" class="ulp-warning" t-esc="state.quote.warning"/>
+                    <div class="ulp-totals" t-att-class="{'ulp-busy': state.quoting}">
+                        <div>Items: <b t-esc="itemCount"/></div>
+                        <div>Subtotal: <b t-esc="money(state.quote.untaxed)"/></div>
+                        <div>GCT: <b t-esc="money(state.quote.tax)"/></div>
+                        <div>Total: <b t-esc="money(state.quote.total)"/></div>
+                    </div>
+                    <div class="ulp-actions">
+                        <span t-if="!cart.customer" class="ulp-hint">Choose a customer to submit.</span>
+                        <button class="ulp-btn" t-att-disabled="!canSubmit" t-on-click="() => this.submit(false)">Save for later</button>
+                        <button class="ulp-btn ulp-go" t-att-disabled="!canSubmit" t-on-click="() => this.submit(true)">
+                            <t t-if="state.submitting">Submitting...</t><t t-else="">Confirm Order</t>
+                        </button>
+                    </div>
+                </section>
+                <section class="ulp-panel ulp-lines">
+                    <div class="ulp-line ulp-head"><span/><span>Item</span><span>Price</span><span>Quantity</span><span>GCT</span><span>Total</span><span/></div>
+                    <div t-foreach="state.quote.lines" t-as="l" t-key="l.id" class="ulp-line">
+                        <img t-att-src="imageUrl(l)" alt=""/>
+                        <span class="n"><em t-esc="l.code"/> <t t-esc="l.name"/></span>
+                        <t t-if="l.priced">
+                            <span class="p" data-label="Price" t-esc="money(l.price)"/>
+                        </t>
+                        <span t-else="" class="p ulp-noprice">No price, remove</span>
+                        <span class="q">
+                            <button t-on-click="() => this.stepLine(l.id, -1)" t-att-aria-label="'One less ' + l.name">−</button>
+                            <input type="number" min="0" step="any" t-att-value="inCart(l.id)" t-att-aria-label="'Quantity of ' + l.name"
+                                   t-on-change="(ev) => this.setLineQty(l.id, ev.target.value)"/>
+                            <button t-on-click="() => this.stepLine(l.id, 1)" t-att-aria-label="'One more ' + l.name">+</button>
+                        </span>
+                        <span class="g" data-label="GCT" t-esc="l.priced ? money(l.tax) : ''"/>
+                        <span class="t" data-label="Total" t-esc="l.priced ? money(l.total) : ''"/>
+                        <button class="ulp-x" t-on-click="() => this.removeLine(l.id)" t-att-aria-label="'Remove ' + l.name">✕</button>
+                    </div>
+                </section>
+            </t>
+        </t>
+
+        <!-- Orders -->
+        <t t-if="state.view === 'orders'">
+            <div class="ulp-bar">
+                <h1><t t-if="state.config.is_manager">Orders</t><t t-else="">My Orders</t></h1>
+                <form class="ulp-search" t-on-submit.prevent="() => this.openOrders(1)">
+                    <input type="search" placeholder="Order number or customer" aria-label="Search orders" t-model="state.orderSearch"/>
+                    <button type="submit" class="ulp-btn">Search Orders</button>
+                </form>
+            </div>
+            <div class="ulp-table">
+                <table>
+                    <thead><tr><th>ID</th><th>Customer</th><th>Sales Rep</th><th>Date</th><th>Status</th><th class="r">GCT</th><th class="r">Total</th><th/></tr></thead>
+                    <tbody>
+                        <tr t-foreach="state.orders.orders" t-as="o" t-key="o.id">
+                            <td><button class="ulp-link" t-on-click="() => this.openOrder(o.id)" t-esc="o.name"/></td>
+                            <td t-esc="o.customer"/><td t-esc="o.rep"/><td t-esc="date(o.date)"/>
+                            <td><span class="ulp-status" t-att-class="o.status" t-esc="status(o.status)"/></td>
+                            <td class="r" t-esc="money(o.tax)"/><td class="r" t-esc="money(o.amount)"/>
+                            <td><button class="ulp-btn" t-on-click="() => this.orderAgain(o.id)">Order again</button></td>
+                        </tr>
+                        <tr t-if="!state.orders.orders.length"><td colspan="8" class="ulp-empty">No orders found.</td></tr>
+                    </tbody>
+                </table>
+            </div>
+            <t t-call="ul_order_pad.Pager"><t t-set="data" t-value="state.orders"/><t t-set="go" t-value="(p) => this.openOrders(p)"/></t>
+        </t>
+
+        <!-- Submitted -->
+        <section t-if="state.view === 'done'" class="ulp-panel ulp-empty">
+            <h1><t t-esc="state.done.name"/> <t t-if="state.done.confirmed">confirmed</t><t t-else="">saved</t></h1>
+            <p><t t-esc="state.done.customer"/>, <t t-esc="money(state.done.total)"/></p>
+            <p t-if="state.done.confirmed">The sales manager can now release it to the warehouse.</p>
+            <p t-else="">It is not an order yet. Open it to confirm it.</p>
+            <button class="ulp-btn" t-on-click="() => this.openOrder(state.done.id)">View order</button>
+            <button class="ulp-btn ulp-go" t-on-click="() => this.openCatalog()">Start a new order</button>
+        </section>
+    </main>
+
+    <!-- Customer picker -->
+    <div t-if="state.pickingCustomer" class="ulp-modal" t-on-click.self="closeCustomerPicker"
+         t-on-keydown="onPickerKeydown">
+        <div class="ulp-dialog" role="dialog" aria-modal="true" aria-label="Choose customer">
+            <div class="ulp-bar"><h1>Choose customer</h1>
+                <button class="ulp-x" aria-label="Close" t-on-click="closeCustomerPicker">✕</button></div>
+            <input class="ulp-input" type="search" autofocus="autofocus" placeholder="Name, account number, phone or email" aria-label="Search customers"
+                   t-att-value="state.customerTerm" t-on-input="onCustomerInput"/>
+            <div class="ulp-results">
+                <button t-foreach="state.customers" t-as="c" t-key="c.id" t-on-click="() => this.chooseCustomer(c)">
+                    <b t-esc="c.name"/><small><t t-if="c.ref"><t t-esc="c.ref"/> </t><t t-esc="c.detail"/></small>
+                </button>
+                <div t-if="!state.customers.length" class="ulp-empty">No customers found.</div>
+            </div>
+        </div>
+    </div>
+    </t>
+</div>
+</t>
+</templates>
