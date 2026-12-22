@@ -165,6 +165,13 @@ class UlOrderPad(models.AbstractModel):
         product_ids = Product.search(domain, order=order).ids
         if mode != "new":
             product_ids = self._pad_sellable_first(company, pricelist, product_ids)
+        if (search or "").strip():
+            # The item whose code was typed in full comes before partial matches.
+            exact = set(Product.search(
+                Domain("id", "in", product_ids)
+                & (Domain("default_code", "=ilike", search.strip())
+                   | Domain("barcode", "=", search.strip()))).ids)
+            product_ids = sorted(product_ids, key=lambda i: i not in exact)
         total = len(product_ids)
         pages = max(1, -(-total // PAGE_SIZE))
         page = min(max(1, int(page)), pages)
