@@ -1,7 +1,11 @@
 {
     "name": "UL Order Pad",
     "summary": "Catalogue-style ordering screen for wholesale sales reps, inside the Sales app",
-    "version": "19.0.1.0.0",
+    "description": """
+Catalogue-style ordering screen (Sales > Order Pad) where the wholesale sales
+reps pick products, see their prices and stock, and confirm customer orders.
+""",
+    "version": "19.0.1.0.1",
     "category": "Sales/Sales",
     "author": "SWIT Global Consultants",
     "website": "https://switconsulting.com",

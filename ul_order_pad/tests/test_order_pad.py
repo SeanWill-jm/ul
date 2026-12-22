@@ -48,6 +48,10 @@ class TestOrderPad(TransactionCase):
         self.assertEqual([p["code"] for p in self.pad().get_products(search="glue pad1")["products"]], ["PAD1"])
         self.assertTrue(self.pad().get_config()["categories"] is not None)
 
+    def test_sellable_products_first(self):
+        # "Drip Tape" comes first alphabetically but has no wholesale price.
+        self.assertEqual([p["code"] for p in self.pad().get_products()["products"]], ["PAD1", "PAD2"])
+
     def test_on_sale(self):
         self.assertEqual(self.pad().get_products(mode="sale")["total"], 0)
         now = fields.Datetime.now()
