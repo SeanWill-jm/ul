@@ -5,7 +5,7 @@
 Catalogue-style ordering screen (Sales > Order Pad) where the wholesale sales
 reps pick products, see their prices and stock, and confirm customer orders.
 """,
-    "version": "19.0.1.0.2",
+    "version": "19.0.1.0.3",
     "category": "Sales/Sales",
     "author": "SWIT Global Consultants",
     "website": "https://switconsulting.com",

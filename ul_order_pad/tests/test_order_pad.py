@@ -52,6 +52,11 @@ class TestOrderPad(TransactionCase):
         # "Drip Tape" comes first alphabetically but has no wholesale price.
         self.assertEqual([p["code"] for p in self.pad().get_products()["products"]], ["PAD1", "PAD2"])
 
+    def test_exact_code_first(self):
+        self.tape.default_code = "AD1"
+        found = self.pad().get_products(search="ad1")["products"]
+        self.assertEqual([p["code"] for p in found], ["AD1", "PAD1"])
+
     def test_on_sale(self):
         self.assertEqual(self.pad().get_products(mode="sale")["total"], 0)
         now = fields.Datetime.now()
