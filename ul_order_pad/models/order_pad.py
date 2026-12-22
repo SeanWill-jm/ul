@@ -162,12 +162,15 @@ class UlOrderPad(models.AbstractModel):
             domain &= self._pad_on_sale_domain(pricelist)
 
         Product = self.env["product.product"]
-        total = Product.search_count(domain)
+        product_ids = Product.search(domain, order=order).ids
+        if mode != "new":
+            product_ids = self._pad_sellable_first(company, pricelist, product_ids)
+        total = len(product_ids)
         pages = max(1, -(-total // PAGE_SIZE))
         page = min(max(1, int(page)), pages)
         warehouse = self.env["stock.warehouse"].search([("company_id", "=", company.id)], limit=1)
-        products = Product.with_context(warehouse_id=warehouse.id).search(
-            domain, order=order, limit=PAGE_SIZE, offset=(page - 1) * PAGE_SIZE)
+        products = Product.with_context(warehouse_id=warehouse.id).browse(
+            product_ids[(page - 1) * PAGE_SIZE:page * PAGE_SIZE])
         prices = self._pad_prices(pricelist, products)
         return {
             "total": total, "page": page, "pages": pages,
@@ -181,6 +184,24 @@ class UlOrderPad(models.AbstractModel):
                 **prices[product.id],
             } for product in products],
         }
+
+    @api.model
+    def _pad_sellable_first(self, company, pricelist, product_ids):
+        """Keep the order, but list what a rep can sell today first: priced and
+        in stock, then priced, then the rest."""
+        products = self.env["product.product"].browse(product_ids)
+        priced = {
+            product_id for product_id, (_price, rule) in pricelist._compute_price_rule(
+                products, 1.0, compute_price=False).items() if rule
+        }
+        in_stock = {
+            product.id for product, quantity in self.env["stock.quant"]._read_group(
+                [("product_id", "in", product_ids), ("company_id", "=", company.id),
+                 ("location_id.usage", "=", "internal")],
+                ["product_id"], ["quantity:sum"],
+            ) if quantity > 0
+        }
+        return sorted(product_ids, key=lambda i: (i not in priced, i not in in_stock))
 
     @api.model
     def search_customers(self, term=""):

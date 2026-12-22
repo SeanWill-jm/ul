@@ -8,8 +8,13 @@
     background: #fafafa;
     color: var(--ulp-ink);
     font-size: 15px;
+    // Same look in Odoo's dark mode: never inherit the theme's colours.
+    color-scheme: light;
 
     button, select, input { font: inherit; color: inherit; }
+    input, select { background-color: #fff; &::placeholder { color: #767676; opacity: 1; } }
+    h1, h2, b, strong, table, th, td, label { color: inherit; }
+    table, th, td { background-color: transparent; }
     button { cursor: pointer; &:disabled { cursor: not-allowed; opacity: .5; } }
     :focus-visible { outline: 2px solid #1a5fb4; outline-offset: 2px; }
     h1 { font-size: 1.3rem; margin: 0; font-weight: 700; small { font-size: .85rem; color: var(--ulp-muted); font-weight: 400; } }
@@ -58,7 +63,7 @@
     .ulp-card { display: flex; flex-direction: column; overflow: hidden; }
     .ulp-img { position: relative; height: 164px; padding: 12px; text-align: center; border-bottom: 1px solid #eee; img { width: 100%; height: 100%; object-fit: contain; } }
     .ulp-incart { position: absolute; top: 8px; right: 8px; background: #1e7e34; color: #fff; border-radius: 10px; padding: 1px 8px; font-size: .8rem; }
-    .ulp-body { display: flex; flex-direction: column; flex: 1; padding: 10px; h2 { flex: 1; font-size: 1rem; line-height: 1.25; font-weight: 700; margin: 4px 0 8px; overflow-wrap: anywhere; } }
+    .ulp-body { display: flex; flex-direction: column; flex: 1; padding: 10px; h2 { color: var(--ulp-ink); flex: 1; font-size: 1rem; line-height: 1.25; font-weight: 700; margin: 4px 0 8px; overflow-wrap: anywhere; } }
     .ulp-price-row { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px; padding-bottom: 10px; border-bottom: 1px solid #ddd; margin-bottom: 10px; }
     .ulp-stock { font-size: .85rem; color: #1e6b30; &.out { color: #b3261e; } }
     .ulp-price { margin-left: auto; font-size: 1.15rem; s { font-size: .85rem; color: var(--ulp-muted); } .sale { color: #b3261e; } }
